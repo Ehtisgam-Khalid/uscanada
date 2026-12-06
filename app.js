@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { Pool } = require('pg');
 
 const VALID_STATUSES = ['New', 'Contacted', 'In Progress', 'Completed', 'Archived'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,6 +26,56 @@ const SUBMISSIONS_FILE = path.join(DATA_DIR, 'submissions.json');
 const KV_KEY = 'uscanada:submissions';
 
 let memorySubmissions = [];
+let pgPool = null;
+let pgSchemaPromise = null;
+
+function getPgPool() {
+  const connStr = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  if (!connStr || connStr.includes('[YOUR-DATABASE-PASSWORD]')) return null;
+  if (!pgPool) {
+    const isLocal = connStr.includes('localhost') || connStr.includes('127.0.0.1');
+    pgPool = new Pool({
+      connectionString: connStr,
+      max: 5,
+      connectionTimeoutMillis: 10000,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
+    });
+    pgPool.on('error', (err) => {
+      console.error('Unexpected PostgreSQL pool error:', err.message);
+    });
+  }
+  return pgPool;
+}
+
+async function ensurePgTable(pool) {
+  if (!pgSchemaPromise) {
+    pgSchemaPromise = (async () => {
+      await pool.query(`
+        create table if not exists public.submissions (
+          id uuid primary key default gen_random_uuid(),
+          name text not null,
+          contact text not null,
+          service text not null default 'General Inquiry',
+          package_name text not null default 'Not specified',
+          details text not null default '',
+          status text not null default 'New' check (status in ('New', 'Contacted', 'In Progress', 'Completed', 'Archived')),
+          created_at timestamptz not null default now(),
+          updated_at timestamptz
+        );
+      `);
+      await pool.query(`
+        create index if not exists submissions_created_at_idx on public.submissions (created_at desc);
+      `);
+      await pool.query(`
+        alter table public.submissions enable row level security;
+      `);
+    })().catch((err) => {
+      pgSchemaPromise = null;
+      throw err;
+    });
+  }
+  return pgSchemaPromise;
+}
 
 function getSupabaseConfig() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -39,7 +90,7 @@ function getSupabaseConfig() {
   }
 }
 
-function mapSupabaseRow(row) {
+function mapDbRow(row) {
   return {
     id: row.id,
     name: row.name,
@@ -48,8 +99,8 @@ function mapSupabaseRow(row) {
     packageName: row.package_name || 'Not specified',
     details: row.details || '',
     status: row.status || 'New',
-    createdAt: row.created_at,
-    updatedAt: row.updated_at || undefined,
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : (row.updated_at || undefined),
   };
 }
 
@@ -140,10 +191,24 @@ function writeToFile(list) {
 }
 
 async function listSubmissions() {
+  const pool = getPgPool();
+  if (pool) {
+    try {
+      await ensurePgTable(pool);
+      const result = await pool.query(
+        'select id, name, contact, service, package_name, details, status, created_at, updated_at from public.submissions order by created_at desc'
+      );
+      return result.rows.map(mapDbRow);
+    } catch (err) {
+      console.warn('PostgreSQL query error:', err.message);
+      if (!getSupabaseConfig()) throw err;
+    }
+  }
+
   const sb = getSupabaseConfig();
   if (sb) {
     const rows = await supabaseFetch(sb, 'submissions?select=*&order=created_at.desc');
-    return Array.isArray(rows) ? rows.map(mapSupabaseRow) : [];
+    return Array.isArray(rows) ? rows.map(mapDbRow) : [];
   }
 
   const kv = getKvConfig();
@@ -160,6 +225,32 @@ async function listSubmissions() {
 }
 
 async function createSubmission(entry) {
+  const pool = getPgPool();
+  if (pool) {
+    try {
+      await ensurePgTable(pool);
+      const result = await pool.query(
+        `insert into public.submissions (id, name, contact, service, package_name, details, status, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)
+         returning id, name, contact, service, package_name, details, status, created_at, updated_at`,
+        [
+          entry.id,
+          entry.name,
+          entry.contact,
+          entry.service,
+          entry.packageName,
+          entry.details,
+          entry.status,
+          entry.createdAt,
+        ]
+      );
+      return result.rows[0] ? mapDbRow(result.rows[0]) : entry;
+    } catch (err) {
+      console.warn('PostgreSQL insert error:', err.message);
+      if (!getSupabaseConfig()) throw err;
+    }
+  }
+
   const sb = getSupabaseConfig();
   if (sb) {
     const rows = await supabaseFetch(sb, 'submissions', {
@@ -176,7 +267,7 @@ async function createSubmission(entry) {
         created_at: entry.createdAt,
       }),
     });
-    return Array.isArray(rows) && rows[0] ? mapSupabaseRow(rows[0]) : entry;
+    return Array.isArray(rows) && rows[0] ? mapDbRow(rows[0]) : entry;
   }
 
   const list = await listSubmissions();
@@ -186,6 +277,25 @@ async function createSubmission(entry) {
 }
 
 async function updateSubmissionStatus(id, status) {
+  const pool = getPgPool();
+  if (pool) {
+    if (!UUID_RE.test(id)) return null;
+    try {
+      await ensurePgTable(pool);
+      const result = await pool.query(
+        `update public.submissions
+         set status = $1, updated_at = now()
+         where id = $2
+         returning id, name, contact, service, package_name, details, status, created_at, updated_at`,
+        [status, id]
+      );
+      return result.rows[0] ? mapDbRow(result.rows[0]) : null;
+    } catch (err) {
+      console.warn('PostgreSQL update error:', err.message);
+      if (!getSupabaseConfig()) throw err;
+    }
+  }
+
   const sb = getSupabaseConfig();
   if (sb) {
     if (!UUID_RE.test(id)) return null;
@@ -197,7 +307,7 @@ async function updateSubmissionStatus(id, status) {
         updated_at: new Date().toISOString(),
       }),
     });
-    return Array.isArray(rows) && rows[0] ? mapSupabaseRow(rows[0]) : null;
+    return Array.isArray(rows) && rows[0] ? mapDbRow(rows[0]) : null;
   }
 
   const list = await listSubmissions();
@@ -210,6 +320,22 @@ async function updateSubmissionStatus(id, status) {
 }
 
 async function deleteSubmissionById(id) {
+  const pool = getPgPool();
+  if (pool) {
+    if (!UUID_RE.test(id)) return false;
+    try {
+      await ensurePgTable(pool);
+      const result = await pool.query(
+        'delete from public.submissions where id = $1 returning id',
+        [id]
+      );
+      return result.rowCount > 0;
+    } catch (err) {
+      console.warn('PostgreSQL delete error:', err.message);
+      if (!getSupabaseConfig()) throw err;
+    }
+  }
+
   const sb = getSupabaseConfig();
   if (sb) {
     if (!UUID_RE.test(id)) return false;
