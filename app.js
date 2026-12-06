@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const VALID_STATUSES = ['New', 'Contacted', 'In Progress', 'Completed', 'Archived'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
@@ -24,6 +25,52 @@ const SUBMISSIONS_FILE = path.join(DATA_DIR, 'submissions.json');
 const KV_KEY = 'uscanada:submissions';
 
 let memorySubmissions = [];
+
+function getSupabaseConfig() {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!url || !key) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return null;
+    return { url: url.replace(/\/+$/, ''), key };
+  } catch {
+    return null;
+  }
+}
+
+function mapSupabaseRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    contact: row.contact,
+    service: row.service || 'General Inquiry',
+    packageName: row.package_name || 'Not specified',
+    details: row.details || '',
+    status: row.status || 'New',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at || undefined,
+  };
+}
+
+async function supabaseFetch(sb, endpoint, options = {}) {
+  const headers = Object.assign(
+    {
+      apikey: sb.key,
+      Authorization: `Bearer ${sb.key}`,
+      'Content-Type': 'application/json',
+    },
+    options.headers || {}
+  );
+  const res = await fetch(`${sb.url}/rest/v1/${endpoint}`, Object.assign({}, options, { headers }));
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Supabase error (${res.status}): ${text.slice(0, 200)}`);
+  }
+  if (res.status === 204) return null;
+  const raw = await res.text();
+  return raw ? JSON.parse(raw) : null;
+}
 
 function getKvConfig() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
@@ -92,7 +139,13 @@ function writeToFile(list) {
   }
 }
 
-async function loadSubmissions() {
+async function listSubmissions() {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    const rows = await supabaseFetch(sb, 'submissions?select=*&order=created_at.desc');
+    return Array.isArray(rows) ? rows.map(mapSupabaseRow) : [];
+  }
+
   const kv = getKvConfig();
   if (kv) {
     try {
@@ -106,7 +159,76 @@ async function loadSubmissions() {
   return readFromFile();
 }
 
-async function saveSubmissions(list) {
+async function createSubmission(entry) {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    const rows = await supabaseFetch(sb, 'submissions', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        id: entry.id,
+        name: entry.name,
+        contact: entry.contact,
+        service: entry.service,
+        package_name: entry.packageName,
+        details: entry.details,
+        status: entry.status,
+        created_at: entry.createdAt,
+      }),
+    });
+    return Array.isArray(rows) && rows[0] ? mapSupabaseRow(rows[0]) : entry;
+  }
+
+  const list = await listSubmissions();
+  list.unshift(entry);
+  await saveFallbackList(list);
+  return entry;
+}
+
+async function updateSubmissionStatus(id, status) {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    if (!UUID_RE.test(id)) return null;
+    const rows = await supabaseFetch(sb, `submissions?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        status,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    return Array.isArray(rows) && rows[0] ? mapSupabaseRow(rows[0]) : null;
+  }
+
+  const list = await listSubmissions();
+  const item = list.find((s) => s.id === id);
+  if (!item) return null;
+  item.status = status;
+  item.updatedAt = new Date().toISOString();
+  await saveFallbackList(list);
+  return item;
+}
+
+async function deleteSubmissionById(id) {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    if (!UUID_RE.test(id)) return false;
+    const rows = await supabaseFetch(sb, `submissions?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=representation' },
+    });
+    return Array.isArray(rows) && rows.length > 0;
+  }
+
+  const list = await listSubmissions();
+  const idx = list.findIndex((s) => s.id === id);
+  if (idx === -1) return false;
+  list.splice(idx, 1);
+  await saveFallbackList(list);
+  return true;
+}
+
+async function saveFallbackList(list) {
   memorySubmissions = list;
   const kv = getKvConfig();
   if (kv) {
@@ -264,10 +386,8 @@ function createApiRouter() {
     };
 
     try {
-      const list = await loadSubmissions();
-      list.unshift(entry);
-      await saveSubmissions(list);
-      res.status(201).json({ ok: true, id: entry.id });
+      const saved = await createSubmission(entry);
+      res.status(201).json({ ok: true, id: saved.id });
     } catch (err) {
       console.error('Failed to save submission:', err.message);
       res.status(500).json({ error: 'Unable to save submission right now.' });
@@ -314,7 +434,7 @@ function createApiRouter() {
 
   router.get('/admin/submissions', requireAdmin, async (req, res) => {
     try {
-      const raw = await loadSubmissions();
+      const raw = await listSubmissions();
       const list = [...raw].sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
@@ -339,15 +459,11 @@ function createApiRouter() {
     }
 
     try {
-      const list = await loadSubmissions();
-      const item = list.find((s) => s.id === id);
-      if (!item) {
+      const updated = await updateSubmissionStatus(id, status);
+      if (!updated) {
         return res.status(404).json({ error: 'Submission not found.' });
       }
-      item.status = status;
-      item.updatedAt = new Date().toISOString();
-      await saveSubmissions(list);
-      res.json({ ok: true, submission: item });
+      res.json({ ok: true, submission: updated });
     } catch (err) {
       console.error('Failed to update submission:', err.message);
       res.status(500).json({ error: 'Failed to update submission.' });
@@ -357,13 +473,10 @@ function createApiRouter() {
   router.delete('/admin/submissions/:id', requireAdmin, async (req, res) => {
     const id = String(req.params.id || '');
     try {
-      const list = await loadSubmissions();
-      const idx = list.findIndex((s) => s.id === id);
-      if (idx === -1) {
+      const deleted = await deleteSubmissionById(id);
+      if (!deleted) {
         return res.status(404).json({ error: 'Submission not found.' });
       }
-      list.splice(idx, 1);
-      await saveSubmissions(list);
       res.json({ ok: true });
     } catch (err) {
       console.error('Failed to delete submission:', err.message);
