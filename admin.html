@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin Dashboard | US Canada Digital Studio</title>
+  <meta name="theme-color" content="#060606">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #e11d23;
+      --red-hover: #c8171d;
+      --red-soft: rgba(225, 29, 35, 0.14);
+      --bg: #060606;
+      --surface: #0e0e10;
+      --surface-2: #141417;
+      --line: #232327;
+      --line-strong: #323238;
+      --text: #f4f4f5;
+      --muted: #9a9aa2;
+      --green: #16a34a;
+      --amber: #d97706;
+      --blue: #3b82f6;
+      --radius: 12px;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: 2px;
+    }
+
+    /* Login Shell */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(640px circle at 50% 18%, rgba(225, 29, 35, 0.14), transparent 60%),
+        var(--bg);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 36px 32px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--red);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .login-card h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .login-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d4d4d8;
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.18s ease;
+    }
+
+    .input:focus {
+      border-color: var(--red);
+      outline: none;
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .toggle-pw:hover {
+      color: var(--text);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 44px;
+      background: var(--red);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--red-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .error-banner {
+      background: rgba(225, 29, 35, 0.12);
+      border: 1px solid rgba(225, 29, 35, 0.4);
+      color: #fca5a5;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .login-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .text-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+
+    .text-link:hover {
+      color: var(--text);
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .sidebar-brand {
+      padding: 4px 10px 20px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    .sidebar-brand-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .sidebar-brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 12px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-btn.active {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--line);
+    }
+
+    .nav-count {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sidebar-bottom {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-user {
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sidebar-user strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--line-strong);
+      background: #1b1b20;
+    }
+
+    .btn-accent-sm {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      background: var(--red);
+      border: 0;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .btn-accent-sm:hover {
+      background: var(--red-hover);
+    }
+
+    /* Main Content */
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .breadcrumbs .current {
+      color: var(--text);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .workspace {
+      padding: 28px;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Filter Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .search-input {
+      width: 280px;
+      max-width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .search-input:focus {
+      border-color: var(--red);
+      outline: none;
+    }
+
+    .filter-select {
+      height: 40px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .seg-btn {
+      height: 32px;
+      padding: 0 12px;
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    /* Table Surface */
+    .table-surface {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      background: #0b0b0d;
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .client-name {
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .client-contact {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pkg-text {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .pkg-none {
+      color: var(--muted);
+    }
+
+    .status-select {
+      height: 34px;
+      padding: 0 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-select[data-status="New"] { color: #f87171; border-color: rgba(225, 29, 35, 0.45); }
+    .status-select[data-status="Contacted"] { color: #fbbf24; border-color: rgba(217, 119, 6, 0.45); }
+    .status-select[data-status="In Progress"] { color: #60a5fa; border-color: rgba(59, 130, 246, 0.45); }
+    .status-select[data-status="Completed"] { color: #4ade80; border-color: rgba(22, 163, 74, 0.45); }
+    .status-select[data-status="Archived"] { color: var(--muted); }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn-row {
+      height: 32px;
+      padding: 0 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-row:hover {
+      border-color: var(--line-strong);
+    }
+
+    .btn-row.danger {
+      color: #fca5a5;
+    }
+
+    .btn-row.danger:hover {
+      border-color: rgba(225, 29, 35, 0.55);
+      background: rgba(225, 29, 35, 0.14);
+    }
+
+    .state-box {
+      padding: 56px 24px;
+      text-align: center;
+    }
+
+    .state-box h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .state-box p {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 420px;
+      margin: 0 auto 18px;
+    }
+
+    /* Detail Drawer Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 580px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-head h2 {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .detail-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .detail-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .detail-notes {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+      min-height: 80px;
+    }
+
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px;
+      border-top: 1px solid var(--line);
+      background: #0b0b0d;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 16px;
+        gap: 12px;
+      }
+      .nav-list {
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .sidebar-bottom {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 14px 16px; }
+      .workspace { padding: 16px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="brand-mark">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">US Canada Digital Studio</span>
+      </div>
+      <h1>Admin Sign In</h1>
+      <p class="login-sub">Enter your administrator credentials to review client inquiries and package orders.</p>
+
+      <div id="loginError" class="error-banner hidden" role="alert"></div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" name="username" class="input" type="text" autocomplete="username" required placeholder="Enter username">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="input-wrap">
+            <input id="loginPassword" name="password" class="input" type="password" autocomplete="current-password" required placeholder="Enter password" style="padding-right: 64px;">
+            <button id="togglePwBtn" type="button" class="toggle-pw">Show</button>
+          </div>
+        </div>
+        <button id="loginSubmit" type="submit" class="btn-primary">Sign In</button>
+      </form>
+
+      <div class="login-footer">
+        <a href="/" class="text-link">← Back to Website</a>
+        <span>Protected Portal</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboardView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-name">US Canada Studio</div>
+          <div class="sidebar-brand-sub">Admin Console</div>
+        </div>
+        <nav class="nav-list" aria-label="Dashboard sections">
+          <button type="button" class="nav-btn active" data-view="all">
+            <span>All Inquiries</span>
+            <span id="navCountAll" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="packages">
+            <span>Package Orders</span>
+            <span id="navCountPkg" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="new">
+            <span>New Leads</span>
+            <span id="navCountNew" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="completed">
+            <span>Completed</span>
+            <span id="navCountCompleted" class="nav-count">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">Signed in as <strong id="adminUserLabel">admin</strong></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="/" class="btn-ghost" style="flex:1; height:36px; font-size:12px;">Website</a>
+          <button id="logoutBtn" type="button" class="btn-ghost" style="flex:1; height:36px; font-size:12px;">Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs">
+          <span>Admin</span>
+          <span aria-hidden="true">/</span>
+          <span id="viewHeading" class="current">All Inquiries</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="refreshBtn" type="button" class="btn-ghost">Refresh</button>
+          <button id="exportCsvBtn" type="button" class="btn-accent-sm">Export CSV</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Inquiries</div>
+            <div id="kpiTotal" class="kpi-value">0</div>
+            <div class="kpi-sub">All form submissions</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Package Selections</div>
+            <div id="kpiPackages" class="kpi-value">0</div>
+            <div class="kpi-sub">Website tier requests</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">New Leads</div>
+            <div id="kpiNew" class="kpi-value">0</div>
+            <div class="kpi-sub">Awaiting response</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Completed</div>
+            <div id="kpiCompleted" class="kpi-value">0</div>
+            <div class="kpi-sub">Delivered projects</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input id="searchInput" class="search-input" type="search" placeholder="Search name, contact, package, details...">
+            <select id="packageFilter" class="filter-select" aria-label="Filter by package">
+              <option value="all">All Packages</option>
+              <option value="Starter Website ($75)">Starter Website ($75)</option>
+              <option value="Starter Website Plus ($199)">Starter Website Plus ($199)</option>
+              <option value="Business Website ($599)">Business Website ($599)</option>
+              <option value="Premium Website ($999)">Premium Website ($999)</option>
+              <option value="Not specified">No Package Selected</option>
+            </select>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Filter by status">
+            <button type="button" class="seg-btn active" data-status="all">All</button>
+            <button type="button" class="seg-btn" data-status="New">New</button>
+            <button type="button" class="seg-btn" data-status="Contacted">Contacted</button>
+            <button type="button" class="seg-btn" data-status="In Progress">In Progress</button>
+            <button type="button" class="seg-btn" data-status="Completed">Completed</button>
+            <button type="button" class="seg-btn" data-status="Archived">Archived</button>
+          </div>
+        </div>
+
+        <div class="table-surface">
+          <div id="tableLoading" class="state-box hidden">
+            <h3>Loading inquiries...</h3>
+            <p>Fetching latest form submissions and package orders.</p>
+          </div>
+
+          <div id="tableError" class="state-box hidden">
+            <h3>Unable to load inquiries</h3>
+            <p id="tableErrorMsg">There was a problem communicating with the server.</p>
+            <button id="retryBtn" type="button" class="btn-ghost">Try Again</button>
+          </div>
+
+          <div id="tableEmpty" class="state-box hidden">
+            <h3>No matching inquiries</h3>
+            <p>When a visitor chooses a package or submits the contact form on the website, their entry will appear here.</p>
+            <a href="/#pricing" class="btn-ghost">View Website Packages</a>
+          </div>
+
+          <div id="tableWrap" class="table-scroll hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Submitted</th>
+                  <th>Client</th>
+                  <th>Selected Package</th>
+                  <th>Service</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="submissionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- DETAIL MODAL -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="modalTitle">Inquiry Details</h2>
+        <button id="closeModalBtn" type="button" class="btn-row">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div>
+            <div class="detail-label">Client Name</div>
+            <div id="detailName" class="detail-val"></div>
+          </div>
+          <div>
+            <div class="detail-label">Email or Phone</div>
+            <div id="detailContact" class="detail-val"></div>
+          </div>
+          <div>
+            <div class="detail-label">Selected Package</div>
+            <div id="detailPackage" class="detail-val"></div>
+          </div>
+          <div>
+            <div class="detail-label">Service</div>
+            <div id="detailService" class="detail-val"></div>
+          </div>
+          <div>
+            <div class="detail-label">Submitted At</div>
+            <div id="detailDate" class="detail-val mono" style="font-size:12px;"></div>
+          </div>
+          <div>
+            <div class="detail-label">Lead Status</div>
+            <select id="detailStatus" class="status-select" style="width:100%; margin-top:2px;">
+              <option value="New">New</option>
+              <option value="Contacted">Contacted</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Archived">Archived</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="detail-label">Project Details</div>
+          <div id="detailNotes" class="detail-notes"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="modalDeleteBtn" type="button" class="btn-row danger">Delete Entry</button>
+          <span id="modalDeleteHint" class="hidden" style="font-size:12px; color:#fca5a5;">Click again to confirm</span>
+        </div>
+        <a id="modalWaLink" href="#" target="_blank" rel="noopener" class="btn-accent-sm" style="height:36px; font-size:12px;">Reply on WhatsApp →</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const WA_NUMBER = '14375752925';
+      const STATUSES = ['New', 'Contacted', 'In Progress', 'Completed', 'Archived'];
+
+      // Session token kept strictly in JS memory
+      let authToken = '';
+      let allSubmissions = [];
+      let activeNav = 'all';
+      let activeStatus = 'all';
+      let selectedItem = null;
+      let deleteConfirmId = null;
+
+      const loginView = document.getElementById('loginView');
+      const dashboardView = document.getElementById('dashboardView');
+      const loginForm = document.getElementById('loginForm');
+      const loginUsername = document.getElementById('loginUsername');
+      const loginPassword = document.getElementById('loginPassword');
+      const loginError = document.getElementById('loginError');
+      const loginSubmit = document.getElementById('loginSubmit');
+      const togglePwBtn = document.getElementById('togglePwBtn');
+
+      const adminUserLabel = document.getElementById('adminUserLabel');
+      const viewHeading = document.getElementById('viewHeading');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const retryBtn = document.getElementById('retryBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      const searchInput = document.getElementById('searchInput');
+      const packageFilter = document.getElementById('packageFilter');
+      const submissionsBody = document.getElementById('submissionsBody');
+
+      const tableLoading = document.getElementById('tableLoading');
+      const tableError = document.getElementById('tableError');
+      const tableErrorMsg = document.getElementById('tableErrorMsg');
+      const tableEmpty = document.getElementById('tableEmpty');
+      const tableWrap = document.getElementById('tableWrap');
+
+      const detailModal = document.getElementById('detailModal');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const detailName = document.getElementById('detailName');
+      const detailContact = document.getElementById('detailContact');
+      const detailPackage = document.getElementById('detailPackage');
+      const detailService = document.getElementById('detailService');
+      const detailDate = document.getElementById('detailDate');
+      const detailStatus = document.getElementById('detailStatus');
+      const detailNotes = document.getElementById('detailNotes');
+      const modalDeleteBtn = document.getElementById('modalDeleteBtn');
+      const modalDeleteHint = document.getElementById('modalDeleteHint');
+      const modalWaLink = document.getElementById('modalWaLink');
+
+      togglePwBtn.addEventListener('click', function () {
+        const isPw = loginPassword.type === 'password';
+        loginPassword.type = isPw ? 'text' : 'password';
+        togglePwBtn.textContent = isPw ? 'Hide' : 'Show';
+      });
+
+      function showLoginError(msg) {
+        loginError.textContent = msg;
+        loginError.classList.remove('hidden');
+      }
+
+      function clearLoginError() {
+        loginError.textContent = '';
+        loginError.classList.add('hidden');
+      }
+
+      async function apiFetch(url, options) {
+        const opts = Object.assign({}, options || {});
+        const headers = Object.assign({}, opts.headers || {});
+        if (authToken) {
+          headers['Authorization'] = 'Bearer ' + authToken;
+        }
+        if (opts.body && !headers['Content-Type']) {
+          headers['Content-Type'] = 'application/json';
+        }
+        opts.headers = headers;
+        const res = await fetch(url, opts);
+        const data = await res.json().catch(function () { return {}; });
+        if (res.status === 401 && url !== '/api/admin/login') {
+          signOut();
+          throw new Error('Session expired. Please sign in again.');
+        }
+        if (!res.ok) {
+          throw new Error(data.error || 'Request failed');
+        }
+        return data;
+      }
+
+      loginForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearLoginError();
+        loginSubmit.disabled = true;
+        loginSubmit.textContent = 'Signing in...';
+
+        try {
+          const data = await apiFetch('/api/admin/login', {
+            method: 'POST',
+            body: JSON.stringify({
+              username: loginUsername.value.trim(),
+              password: loginPassword.value
+            })
+          });
+          authToken = data.token;
+          adminUserLabel.textContent = data.username || 'admin';
+          loginPassword.value = '';
+          loginView.classList.add('hidden');
+          dashboardView.classList.remove('hidden');
+          await loadSubmissions();
+        } catch (err) {
+          showLoginError(err.message || 'Sign in failed.');
+        } finally {
+          loginSubmit.disabled = false;
+          loginSubmit.textContent = 'Sign In';
+        }
+      });
+
+      function signOut() {
+        authToken = '';
+        allSubmissions = [];
+        closeModal();
+        dashboardView.classList.add('hidden');
+        loginView.classList.remove('hidden');
+      }
+
+      logoutBtn.addEventListener('click', signOut);
+
+      function formatDate(iso) {
+        try {
+          const d = new Date(iso);
+          return d.toLocaleString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch {
+          return iso || '';
+        }
+      }
+
+      function setTableState(state, errMsg) {
+        tableLoading.classList.toggle('hidden', state !== 'loading');
+        tableError.classList.toggle('hidden', state !== 'error');
+        tableEmpty.classList.toggle('hidden', state !== 'empty');
+        tableWrap.classList.toggle('hidden', state !== 'ready');
+        if (state === 'error' && errMsg) {
+          tableErrorMsg.textContent = errMsg;
+        }
+      }
+
+      async function loadSubmissions() {
+        setTableState('loading');
+        try {
+          const data = await apiFetch('/api/admin/submissions');
+          allSubmissions = Array.isArray(data.submissions) ? data.submissions : [];
+          updateCounters();
+          renderTable();
+        } catch (err) {
+          setTableState('error', err.message || 'Could not fetch submissions.');
+        }
+      }
+
+      function updateCounters() {
+        const total = allSubmissions.length;
+        const pkgCount = allSubmissions.filter(function (s) {
+          return s.packageName && s.packageName !== 'Not specified';
+        }).length;
+        const newCount = allSubmissions.filter(function (s) { return s.status === 'New'; }).length;
+        const completedCount = allSubmissions.filter(function (s) { return s.status === 'Completed'; }).length;
+
+        document.getElementById('kpiTotal').textContent = String(total);
+        document.getElementById('kpiPackages').textContent = String(pkgCount);
+        document.getElementById('kpiNew').textContent = String(newCount);
+        document.getElementById('kpiCompleted').textContent = String(completedCount);
+
+        document.getElementById('navCountAll').textContent = String(total);
+        document.getElementById('navCountPkg').textContent = String(pkgCount);
+        document.getElementById('navCountNew').textContent = String(newCount);
+        document.getElementById('navCountCompleted').textContent = String(completedCount);
+      }
+
+      function getFilteredSubmissions() {
+        const q = searchInput.value.trim().toLowerCase();
+        const pkg = packageFilter.value;
+
+        return allSubmissions.filter(function (item) {
+          if (activeNav === 'packages' && (!item.packageName || item.packageName === 'Not specified')) {
+            return false;
+          }
+          if (activeNav === 'new' && item.status !== 'New') {
+            return false;
+          }
+          if (activeNav === 'completed' && item.status !== 'Completed') {
+            return false;
+          }
+          if (activeStatus !== 'all' && item.status !== activeStatus) {
+            return false;
+          }
+          if (pkg !== 'all' && item.packageName !== pkg) {
+            return false;
+          }
+          if (q) {
+            const haystack = [
+              item.name,
+              item.contact,
+              item.packageName,
+              item.service,
+              item.details,
+              item.status
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderTable() {
+        const rows = getFilteredSubmissions();
+        submissionsBody.innerHTML = '';
+
+        if (rows.length === 0) {
+          setTableState('empty');
+          return;
+        }
+
+        rows.forEach(function (item) {
+          const tr = document.createElement('tr');
+
+          const tdDate = document.createElement('td');
+          tdDate.className = 'mono';
+          tdDate.style.fontSize = '12px';
+          tdDate.style.color = '#9a9aa2';
+          tdDate.style.whiteSpace = 'nowrap';
+          tdDate.textContent = formatDate(item.createdAt);
+
+          const tdClient = document.createElement('td');
+          const nameDiv = document.createElement('div');
+          nameDiv.className = 'client-name';
+          nameDiv.textContent = item.name;
+          const contactDiv = document.createElement('div');
+          contactDiv.className = 'client-contact';
+          contactDiv.textContent = item.contact;
+          tdClient.appendChild(nameDiv);
+          tdClient.appendChild(contactDiv);
+
+          const tdPkg = document.createElement('td');
+          const hasPkg = item.packageName && item.packageName !== 'Not specified';
+          tdPkg.className = hasPkg ? 'pkg-text' : 'pkg-none';
+          tdPkg.textContent = item.packageName || 'Not specified';
+
+          const tdSvc = document.createElement('td');
+          tdSvc.textContent = item.service || 'General Inquiry';
+
+          const tdStatus = document.createElement('td');
+          const select = document.createElement('select');
+          select.className = 'status-select';
+          select.setAttribute('aria-label', 'Status for ' + item.name);
+          select.setAttribute('data-status', item.status);
+          STATUSES.forEach(function (st) {
+            const opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = st;
+            if (st === item.status) opt.selected = true;
+            select.appendChild(opt);
+          });
+          select.addEventListener('change', async function () {
+            await updateItemStatus(item.id, select.value);
+          });
+          tdStatus.appendChild(select);
+
+          const tdActions = document.createElement('td');
+          const actionsWrap = document.createElement('div');
+          actionsWrap.className = 'row-actions';
+
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'btn-row';
+          viewBtn.textContent = 'View';
+          viewBtn.addEventListener('click', function () {
+            openModal(item);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-row danger';
+          delBtn.textContent = deleteConfirmId === item.id ? 'Confirm?' : 'Delete';
+          delBtn.addEventListener('click', async function () {
+            if (deleteConfirmId !== item.id) {
+              deleteConfirmId = item.id;
+              renderTable();
+              return;
+            }
+            await deleteItem(item.id);
+          });
+
+          actionsWrap.appendChild(viewBtn);
+          actionsWrap.appendChild(delBtn);
+          tdActions.appendChild(actionsWrap);
+
+          tr.appendChild(tdDate);
+          tr.appendChild(tdClient);
+          tr.appendChild(tdPkg);
+          tr.appendChild(tdSvc);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdActions);
+          submissionsBody.appendChild(tr);
+        });
+
+        setTableState('ready');
+      }
+
+      async function updateItemStatus(id, newStatus) {
+        try {
+          const data = await apiFetch('/api/admin/submissions/' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ status: newStatus })
+          });
+          const idx = allSubmissions.findIndex(function (s) { return s.id === id; });
+          if (idx !== -1 && data.submission) {
+            allSubmissions[idx] = data.submission;
+          }
+          if (selectedItem && selectedItem.id === id) {
+            selectedItem = data.submission;
+            detailStatus.value = selectedItem.status;
+            detailStatus.setAttribute('data-status', selectedItem.status);
+          }
+          updateCounters();
+          renderTable();
+        } catch (err) {
+          tableErrorMsg.textContent = err.message || 'Status update failed.';
+        }
+      }
+
+      async function deleteItem(id) {
+        try {
+          await apiFetch('/api/admin/submissions/' + encodeURIComponent(id), {
+            method: 'DELETE'
+          });
+          deleteConfirmId = null;
+          allSubmissions = allSubmissions.filter(function (s) { return s.id !== id; });
+          if (selectedItem && selectedItem.id === id) {
+            closeModal();
+          }
+          updateCounters();
+          renderTable();
+        } catch (err) {
+          setTableState('error', err.message || 'Delete failed.');
+        }
+      }
+
+      function openModal(item) {
+        selectedItem = item;
+        deleteConfirmId = null;
+        modalDeleteHint.classList.add('hidden');
+        detailName.textContent = item.name;
+        detailContact.textContent = item.contact;
+        detailPackage.textContent = item.packageName || 'Not specified';
+        detailService.textContent = item.service || 'General Inquiry';
+        detailDate.textContent = formatDate(item.createdAt);
+        detailStatus.value = item.status;
+        detailStatus.setAttribute('data-status', item.status);
+        detailNotes.textContent = item.details ? item.details : 'No additional project details provided.';
+
+        const replyText = 'Hi ' + item.name + ', thank you for contacting US Canada Digital Studio regarding ' +
+          (item.packageName && item.packageName !== 'Not specified' ? item.packageName : item.service) + '.';
+        modalWaLink.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(replyText);
+
+        detailModal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        selectedItem = null;
+        deleteConfirmId = null;
+        modalDeleteHint.classList.add('hidden');
+        detailModal.classList.add('hidden');
+      }
+
+      closeModalBtn.addEventListener('click', closeModal);
+      detailModal.addEventListener('click', function (e) {
+        if (e.target === detailModal) closeModal();
+      });
+
+      detailStatus.addEventListener('change', async function () {
+        if (!selectedItem) return;
+        await updateItemStatus(selectedItem.id, detailStatus.value);
+      });
+
+      modalDeleteBtn.addEventListener('click', async function () {
+        if (!selectedItem) return;
+        if (deleteConfirmId !== selectedItem.id) {
+          deleteConfirmId = selectedItem.id;
+          modalDeleteHint.classList.remove('hidden');
+          return;
+        }
+        await deleteItem(selectedItem.id);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          activeNav = btn.getAttribute('data-view');
+          const labelSpan = btn.querySelector('span');
+          viewHeading.textContent = labelSpan ? labelSpan.textContent : 'Inquiries';
+          renderTable();
+        });
+      });
+
+      document.querySelectorAll('.seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          activeStatus = btn.getAttribute('data-status');
+          renderTable();
+        });
+      });
+
+      searchInput.addEventListener('input', renderTable);
+      packageFilter.addEventListener('change', renderTable);
+      refreshBtn.addEventListener('click', loadSubmissions);
+      retryBtn.addEventListener('click', loadSubmissions);
+
+      exportCsvBtn.addEventListener('click', function () {
+        const rows = getFilteredSubmissions();
+        const header = ['ID', 'Submitted At', 'Client Name', 'Contact', 'Package', 'Service', 'Status', 'Details'];
+        const esc = function (val) {
+          const str = String(val == null ? '' : val).replace(/"/g, '""');
+          return '"' + str + '"';
+        };
+        const lines = [header.map(esc).join(',')];
+        rows.forEach(function (r) {
+          lines.push([
+            r.id,
+            r.createdAt,
+            r.name,
+            r.contact,
+            r.packageName,
+            r.service,
+            r.status,
+            r.details
+          ].map(esc).join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'uscanada-inquiries.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>

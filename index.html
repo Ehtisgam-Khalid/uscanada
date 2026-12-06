@@ -507,16 +507,16 @@ body>section,body>footer,body>.mq{position:relative;z-index:2}
   <div class="pricing">
     <div class="pc tilt rv"><h3>Starter Website</h3><div class="pr">$75 <small>one-time</small></div><p class="ds">A simple one-page site to get your business online fast.</p>
       <ul><li>One-page website</li><li>Mobile responsive</li><li>Contact form</li><li>WhatsApp button</li></ul>
-      <a class="btn ghost mag" href="#contact">Choose Starter</a></div>
+      <a class="btn ghost mag" href="#contact" data-package="Starter Website ($75)">Choose Starter</a></div>
     <div class="pc tilt rv d1"><h3>Starter Website Plus</h3><div class="pr">$199 <small>one-time</small></div><p class="ds">A stronger starter site with more pages and basic SEO.</p>
       <ul><li>Up to 3 pages</li><li>Mobile responsive</li><li>Contact form and map</li><li>Basic SEO setup</li></ul>
-      <a class="btn ghost mag" href="#contact">Choose Starter Plus</a></div>
+      <a class="btn ghost mag" href="#contact" data-package="Starter Website Plus ($199)">Choose Starter Plus</a></div>
     <div class="pc pop tilt rv d2"><span class="bdg">Most popular</span><h3>Business Website</h3><div class="pr">$599 <small>one-time</small></div><p class="ds">A multi-page business site with branding and SEO basics.</p>
       <ul><li>Up to 6 pages</li><li>Custom logo touch-ups</li><li>Social media kit</li><li>SEO setup</li></ul>
-      <a class="btn mag" href="#contact">Choose Business</a></div>
+      <a class="btn mag" href="#contact" data-package="Business Website ($599)">Choose Business</a></div>
     <div class="pc tilt rv d3"><h3>Premium Website</h3><div class="pr">$999 <small>one-time</small></div><p class="ds">A full brand site with motion, video and campaign support.</p>
       <ul><li>Unlimited pages</li><li>Promo video</li><li>Ad campaign setup</li><li>Priority support</li></ul>
-      <a class="btn ghost mag" href="#contact">Choose Premium</a></div>
+      <a class="btn ghost mag" href="#contact" data-package="Premium Website ($999)">Choose Premium</a></div>
   </div>
 </section>
 
@@ -557,12 +557,14 @@ body>section,body>footer,body>.mq{position:relative;z-index:2}
       </ul>
     </div>
     <form class="rv d1" id="wf">
-      <input placeholder="Your name" aria-label="Your name" required>
-      <input placeholder="Email or phone" aria-label="Email or phone" required>
-      <select aria-label="Service"><option>Service you need</option><option>Logo design</option><option>Video</option><option>Website</option><option>Social media</option><option>Ad campaign</option><option>Something else</option></select>
-      <textarea rows="4" placeholder="Tell us about your project" aria-label="Project details"></textarea>
-      <button class="btn mag" type="submit">Send on WhatsApp →</button>
-      <p class="fine">We open WhatsApp with your message ready to send.</p>
+      <input id="wfName" placeholder="Your name" aria-label="Your name" required>
+      <input id="wfContact" placeholder="Email or phone" aria-label="Email or phone" required>
+      <select id="wfService" aria-label="Service"><option>Service you need</option><option>Logo design</option><option>Video</option><option>Website</option><option>Social media</option><option>Ad campaign</option><option>Something else</option></select>
+      <select id="pkgSelect" aria-label="Package"><option value="">Select a package (optional)</option><option value="Starter Website ($75)">Starter Website — $75 one-time</option><option value="Starter Website Plus ($199)">Starter Website Plus — $199 one-time</option><option value="Business Website ($599)">Business Website — $599 one-time</option><option value="Premium Website ($999)">Premium Website — $999 one-time</option></select>
+      <textarea id="wfDetails" rows="4" placeholder="Tell us about your project" aria-label="Project details"></textarea>
+      <button id="wfSubmit" class="btn mag" type="submit">Submit &amp; Send Inquiry →</button>
+      <div id="wfStatus" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5"></div>
+      <p class="fine">Your inquiry is saved with our team and ready for WhatsApp follow-up.</p>
     </form>
   </div>
 </section>
@@ -660,12 +662,86 @@ mn.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
   mn.classList.remove('open'); mb.classList.remove('open'); document.body.style.overflow = '';
 }));
 
-/* form: opens WhatsApp with the message */
-document.getElementById('wf').addEventListener('submit', e => {
+/* package selector wiring */
+const pkgSelect = document.getElementById('pkgSelect');
+const wfService = document.getElementById('wfService');
+document.querySelectorAll('[data-package]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pkg = btn.getAttribute('data-package');
+    if (pkgSelect && pkg) {
+      pkgSelect.value = pkg;
+      if (wfService && wfService.value === 'Service you need') {
+        wfService.value = 'Website';
+      }
+      pkgSelect.style.borderColor = '#e11d23';
+      setTimeout(() => { pkgSelect.style.borderColor = ''; }, 1400);
+    }
+    const nameEl = document.getElementById('wfName');
+    if (nameEl) setTimeout(() => nameEl.focus({ preventScroll: true }), 450);
+  });
+});
+
+/* form: saves entry to backend and provides direct WhatsApp link */
+document.getElementById('wf').addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.target, v = f.querySelectorAll('input,select,textarea');
-  const msg = `Hello US Canada Digital Studio! I am ${v[0].value} (${v[1].value}). Service: ${v[2].value}. ${v[3].value}`;
-  window.open(WA_BASE + "?text=" + encodeURIComponent(msg), '_blank');
+  const f = e.target;
+  const name = document.getElementById('wfName').value.trim();
+  const contact = document.getElementById('wfContact').value.trim();
+  const service = document.getElementById('wfService').value;
+  const packageName = pkgSelect ? pkgSelect.value : '';
+  const details = document.getElementById('wfDetails').value.trim();
+  const submitBtn = document.getElementById('wfSubmit');
+  const statusBox = document.getElementById('wfStatus');
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Submitting...';
+  statusBox.style.display = 'none';
+  statusBox.textContent = '';
+
+  try {
+    const res = await fetch('/api/submissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, contact, service, packageName, details })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not submit form.');
+    }
+
+    const msg = `Hello US Canada Digital Studio! I am ${name} (${contact}). Service: ${service}.${packageName ? ' Package: ' + packageName + '.' : ''} ${details}`;
+    const waHref = WA_BASE + "?text=" + encodeURIComponent(msg);
+
+    statusBox.style.display = 'block';
+    statusBox.style.background = 'rgba(22,163,74,0.12)';
+    statusBox.style.border = '1px solid rgba(22,163,74,0.4)';
+    statusBox.style.color = '#dcfce7';
+    statusBox.textContent = packageName
+      ? `Inquiry received for ${packageName}! Our team will reach out shortly. `
+      : 'Inquiry received! Our team will reach out shortly. ';
+
+    const waA = document.createElement('a');
+    waA.href = waHref;
+    waA.target = '_blank';
+    waA.rel = 'noopener';
+    waA.textContent = 'Message on WhatsApp →';
+    waA.style.color = '#ffffff';
+    waA.style.fontWeight = '700';
+    waA.style.textDecoration = 'underline';
+    waA.style.marginLeft = '6px';
+    statusBox.appendChild(waA);
+
+    f.reset();
+  } catch (err) {
+    statusBox.style.display = 'block';
+    statusBox.style.background = 'rgba(225,29,35,0.14)';
+    statusBox.style.border = '1px solid rgba(225,29,35,0.45)';
+    statusBox.style.color = '#fecaca';
+    statusBox.textContent = err.message || 'Submission failed. Please try again.';
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit & Send Inquiry →';
+  }
 });
 
 /* glow + custom cursor (desktop only) */
